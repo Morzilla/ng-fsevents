@@ -25,6 +25,7 @@ public:
         QList<QRegularExpression> excludedFolderNames; // folders by name, at any depth (".*": the hidden ones)
         QList<QRegularExpression> includedNames; // where not empty, only these names are recorded
         QStringList includedFolders; // where not empty, only what is in these folders (real paths)
+        QList<QRegularExpression> includedFolderNames; // ... or in folders of these names, at any depth
     };
 
     /** The homes of the human users (uid >= UID_MIN in /etc/login.defs, 1000 if not set). */
@@ -51,7 +52,10 @@ public:
 
     /** Whether @p real (a folder as the kernel reports it) is in a home and not inside a hidden folder: what a
      *  file manager shows. .git counts for the dates of the folders (@p withGit), not as something shown. */
-    bool shown(const QString &real, bool withGit = false) const;
+    bool shown(const QString &real, bool withGit = false, bool orAbove = false) const;
+    /** The same for the place a filesystem is mounted at: also true above a folder the "only these" list names,
+     *  as that filesystem holds what is to be recorded. */
+    bool mayHoldShown(const QString &real) const;
     /** @p real as @p uid names it (through the home as the account has it); empty when it is not @p uid's. */
     QString named(uint uid, const QString &real) const;
 

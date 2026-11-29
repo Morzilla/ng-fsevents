@@ -3,8 +3,8 @@ Section: kde
 Priority: optional
 Maintainer: Morzilla <3956663+Morzilla@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13),
-               cmake,
-               qt6-base-dev
+               cmake (>= 3.20),
+               qt6-base-dev (>= 6.4)
 Standards-Version: 4.7.0
 Homepage: https://github.com/Morzilla/ng-fsevents
 Rules-Requires-Root: no

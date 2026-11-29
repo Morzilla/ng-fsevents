@@ -1,6 +1,7 @@
 # What the file change service (ng-fsevents) leaves out for every user of this computer, one entry per line.
 # It is read again as soon as it is saved. Each user adds their own in ~/.config/ng-fsevents/exclude.
-# Nothing is left out by the service itself: what is listed here is all there is.
+# What is left out by choice is listed here, not built into the service (which by itself only drops
+# temporary and lock files, what compilers make and the folders build systems fill).
 #
 #   *.iso        files by name, with * and ? (upper and lower case alike)
 #   KVM/         a folder of each home, or an absolute path: nothing in it is recorded

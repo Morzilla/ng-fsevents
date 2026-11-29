@@ -12,9 +12,9 @@ License:        LGPL-2.1-or-later AND CC0-1.0
 URL:            https://github.com/Morzilla/ng-fsevents
 Source0:        %{url}/archive/%{commit}/ng-fsevents-%{shortcommit}.tar.gz
 
-BuildRequires:  cmake
+BuildRequires:  cmake >= 3.20
 BuildRequires:  gcc-c++
-BuildRequires:  qt6-qtbase-devel
+BuildRequires:  qt6-qtbase-devel >= 6.4
 BuildRequires:  systemd-rpm-macros
 %{?systemd_requires}
 Requires:       dbus-common
@@ -50,7 +50,8 @@ PRESET
 %systemd_post ng-fsevents.service
 # (the first time, started as well: what it is for begins with it running)
 if [ $1 -eq 1 ] && [ -d /run/systemd/system ]; then
-    systemctl start ng-fsevents.service >/dev/null 2>&1 || :
+    systemctl start ng-fsevents.service >/dev/null 2>&1 \
+        || echo "ng-fsevents: the service did not start, so nothing is recorded yet. See: systemctl status ng-fsevents" >&2
 fi
 
 %preun

@@ -54,7 +54,7 @@ QList<NewestTree::Home> NewestTree::userHomes()
         }
         // the kernel reports where a folder really is: a home that is a link is known by both names
         const QString real = QFileInfo(path).canonicalFilePath();
-        homes.append({entry->pw_uid, path, real.isEmpty() ? path : real, {}, {}, {}, {}, {}});
+        homes.append({entry->pw_uid, path, real.isEmpty() ? path : real, {}, {}, {}, {}, {}, {}});
     }
     endpwent();
     return homes;
@@ -120,7 +120,8 @@ void NewestTree::loadExclusions()
         const QStringList lines = QString::fromUtf8(text).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
         for (QString line : lines) {
             line = line.trimmed();
-            if (line.isEmpty() || line.startsWith(QLatin1Char('#')) || line.size() > 1024 || names->size() + folders->size() >= 206) {
+            if (line.isEmpty() || line.startsWith(QLatin1Char('#')) || line.size() > 1024
+                || names->size() + folders->size() + (folderNames ? folderNames->size() : 0) >= 206) {
                 continue;
             }
             const QString single = line.endsWith(QLatin1Char('/')) ? line.chopped(1) : QString();
@@ -138,6 +139,11 @@ void NewestTree::loadExclusions()
                 QString folder = QDir::cleanPath(line.startsWith(QLatin1Char('/')) ? line : home.real + QLatin1Char('/') + line);
                 if (home.path != home.real && isUnder(folder, home.path)) {
                     folder = home.real + folder.mid(home.path.size());
+                }
+                // (changes are told with real paths: a folder reached through a link is kept as what it leads to.
+                // One that does not exist yet stays as written)
+                if (const QString resolved = QFileInfo(folder).canonicalFilePath(); !resolved.isEmpty()) {
+                    folder = resolved;
                 }
                 if (isUnder(folder, home.real) && folder != home.real) {
                     folders->append(folder);
@@ -160,11 +166,12 @@ void NewestTree::loadExclusions()
         home.excludedFolderNames.clear();
         home.includedNames.clear();
         home.includedFolders.clear();
+        home.includedFolderNames.clear();
         const QByteArray ownOut = readExclusions(home.real + QStringLiteral("/.config/ng-fsevents/exclude"), true, home.uid);
         const QByteArray ownIn = readExclusions(home.real + QStringLiteral("/.config/ng-fsevents/include"), true, home.uid);
         read(home, everyoneOut + '\n' + ownOut, &home.excludedNames, &home.excludedFolders, &home.excludedFolderNames);
         // the opposite list: where it has entries, only what they name is recorded (and of that, not what is left out)
-        read(home, everyoneIn + '\n' + ownIn, &home.includedNames, &home.includedFolders, nullptr);
+        read(home, everyoneIn + '\n' + ownIn, &home.includedNames, &home.includedFolders, &home.includedFolderNames);
     }
 }
 
@@ -208,7 +215,7 @@ bool NewestTree::includedName(const QString &real, const QString &name) const
 int NewestTree::inclusions(uint uid) const
 {
     const Home *home = homeOf(uid);
-    return home ? home->includedNames.size() + home->includedFolders.size() : 0;
+    return home ? home->includedNames.size() + home->includedFolders.size() + home->includedFolderNames.size() : 0;
 }
 
 int NewestTree::exclusions(uint uid) const
@@ -217,7 +224,12 @@ int NewestTree::exclusions(uint uid) const
     return home ? home->excludedNames.size() + home->excludedFolders.size() + home->excludedFolderNames.size() : 0;
 }
 
-bool NewestTree::shown(const QString &real, bool withGit) const
+bool NewestTree::mayHoldShown(const QString &real) const
+{
+    return shown(real, false, true);
+}
+
+bool NewestTree::shown(const QString &real, bool withGit, bool orAbove) const
 {
     const Home *home = homeFor(real);
     if (!home) {
@@ -228,17 +240,26 @@ bool NewestTree::shown(const QString &real, bool withGit) const
             return false; // left out by the user
         }
     }
-    if (!home->includedFolders.isEmpty()) {
-        // only some folders are recorded: this one must be one of them or inside one
-        bool inside = false;
+    const QStringView inside = QStringView(real).mid(home->real.size());
+    if (!home->includedFolders.isEmpty() || !home->includedFolderNames.isEmpty()) {
+        // only some folders are recorded: this one must be one of them or inside one, by its path or by the name of
+        // a folder on the way to it. (orAbove: or be above one, as the place another disk is mounted at can be;
+        // a folder to record by name may be anywhere below)
+        bool wanted = orAbove && !home->includedFolderNames.isEmpty();
         for (const QString &folder : home->includedFolders) {
-            inside = inside || isUnder(real, folder) || real == folder;
+            wanted = wanted || isUnder(real, folder) || real == folder || (orAbove && isUnder(folder, real));
         }
-        if (!inside) {
+        if (!wanted) {
+            for (const QStringView part : inside.split(QLatin1Char('/'), Qt::SkipEmptyParts)) {
+                for (const QRegularExpression &pattern : home->includedFolderNames) {
+                    wanted = wanted || pattern.matchView(part).hasMatch();
+                }
+            }
+        }
+        if (!wanted) {
             return false;
         }
     }
-    const QStringView inside = QStringView(real).mid(home->real.size());
     if (home->excludedFolderNames.isEmpty()) {
         return true;
     }

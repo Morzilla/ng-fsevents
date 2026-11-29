@@ -118,7 +118,8 @@ Left out, because nobody looks for them among recent files:
 
 ### Leaving things out
 
-What is left out is written in two files, nothing is built into the program. `/etc/ng-fsevents/exclude`, for
+What is left out by choice is written in two files, not in the program (the program itself only drops what is
+never a file of yours: temporary and lock files, what compilers make, the folders build systems fill). `/etc/ng-fsevents/exclude`, for
 everyone, comes with hidden folders and hidden files in it (`.*/` and `.*`: settings, caches, containers, what
 programs keep for themselves) and the disks of virtual machines (`*.qcow2`, `*.qcow`, `*.vmdk`, `*.vdi`, `*.vhd`,
 `*.vhdx`: written to all the time, and never "a recent file"); whoever administers the computer can take a line
@@ -149,6 +150,7 @@ with entries in it, only what they name is:
 # ...and only in these folders
 Documents/
 Work/
+# (a folder's name with * or ? works here too: every folder of that name)
 ```
 
 Names and folders count each on their own: with names only, those names anywhere in the home; with folders only,

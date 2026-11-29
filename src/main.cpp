@@ -46,7 +46,7 @@ int main(int argc, char **argv)
     // --print --home <folder>: that folder is watched as though it were a home (to try a filesystem out)
     if (const int at = app.arguments().indexOf(QStringLiteral("--home")); print && at > 0 && at + 1 < app.arguments().size()) {
         const QString real = QFileInfo(app.arguments().at(at + 1)).canonicalFilePath();
-        homes = {{0, real, real, {}, {}, {}, {}, {}}};
+        homes = {{0, real, real, {}, {}, {}, {}, {}, {}}};
     }
     if (homes.isEmpty()) {
         err << "no user homes found\n";
@@ -86,7 +86,7 @@ int main(int argc, char **argv)
         for (const NewestTree::Home &home : homes) {
             QStringList roots{home.real};
             for (const MountEntry &entry : table) {
-                if (entry.point.startsWith(home.real + QLatin1Char('/')) && tree.shown(entry.point) && !roots.contains(entry.point)) {
+                if (entry.point.startsWith(home.real + QLatin1Char('/')) && tree.mayHoldShown(entry.point) && !roots.contains(entry.point)) {
                     roots.append(entry.point);
                 }
             }
@@ -136,9 +136,10 @@ int main(int argc, char **argv)
         // the user changed what is to be left out (saved, replaced, renamed away, deleted): read again, a moment
         // later (the editor may still be writing), and drop what the new list covers
         if ((tree.isExclusionFile(folder, name) || tree.isExclusionFile(oldFolder, oldName)) && what != FsWritten && what != FsAttributes && what != FsCreated) {
-            QTimer::singleShot(500, &app, [&tree, &journal] {
+            QTimer::singleShot(500, &app, [&tree, &journal, &markAll] {
                 tree.loadExclusions();
                 journal.prune();
+                markAll(); // (a disk mounted in a folder that was left out, and no longer is, is listened to from now)
             });
         }
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
@@ -297,6 +298,7 @@ int main(int argc, char **argv)
             everyoneChanged = changed;
             tree.loadExclusions();
             journal.prune();
+            markAll();
         }
     });
     saver.start(60 * 1000);
