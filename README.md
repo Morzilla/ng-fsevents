@@ -183,6 +183,21 @@ A home that is a symbolic link is known by both names: ask through either, the a
 - **Flatpak**: sandboxed applications cannot reach a system service like this; they would need a portal.
 - Notifications pushed to the clients (today they ask), per user, never broadcast.
 
+## Install
+
+The graphical installer of the NG desktop installs it: it is the tile **In real time**, next to Recent Files, which
+it needs. It is off at the start, as it is the one part that runs as root outside the home folder, and ticking it
+shows what is being switched on. The installer offers it only where it can work: it looks at the kernel (fanotify,
+Linux 5.13 or later) and at the filesystem of the home folder (see [Filesystems](#filesystems)), and elsewhere the
+tile is off and says why. **Uninstall** removes the service with its journal. What each page and each part does:
+[Breeze NG → The graphical installer](https://github.com/Morzilla/breeze-ng/blob/ng/NG.md#the-graphical-installer).
+
+```sh
+bash <(curl -fsSL https://raw.githubusercontent.com/Morzilla/breeze-ng/ng/ng/install-gui.sh)
+```
+
+<img src="https://raw.githubusercontent.com/Morzilla/breeze-ng/ng/ng/screenshots/installer-service.png" width="560" alt="The graphical installer with the real-time service ticked: a panel says what is being switched on">
+
 ## Try it
 
 ```sh
