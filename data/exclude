@@ -1,9 +1,15 @@
 # What the file change service (ng-fsevents) leaves out for every user of this computer, one entry per line.
 # It is read again as soon as it is saved. Each user adds their own in ~/.config/ng-fsevents/exclude.
-# Hidden folders (.local, .cache, .config...) are always left out.
+# Nothing is left out by the service itself: what is listed here is all there is.
 #
 #   *.iso        files by name, with * and ? (upper and lower case alike)
 #   KVM/         a folder of each home, or an absolute path: nothing in it is recorded
+#   temp-*/      a folder's name with * or ?: every folder of that name, wherever it is
+
+# Hidden folders (.local, .cache, .config...: settings, caches, containers) and hidden files.
+# Without these two lines the journal fills with what programs keep for themselves.
+.*/
+.*
 
 # The disks of virtual machines: written to all the time, and never "a recent file".
 *.qcow2

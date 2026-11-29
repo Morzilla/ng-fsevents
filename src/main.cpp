@@ -26,20 +26,6 @@
 #include <sys/signalfd.h>
 #include <unistd.h>
 
-namespace
-{
-bool hiddenBelow(const QString &path, const QString &root)
-{
-    const auto parts = QStringView(path).mid(root.size()).split(QLatin1Char('/'), Qt::SkipEmptyParts);
-    for (const QStringView part : parts) {
-        if (part.startsWith(QLatin1Char('.'))) {
-            return true;
-        }
-    }
-    return false;
-}
-}
-
 int main(int argc, char **argv)
 {
     // SIGTERM and SIGINT are read from a descriptor in the event loop (nothing of Qt may be called from a signal
@@ -60,7 +46,7 @@ int main(int argc, char **argv)
     // --print --home <folder>: that folder is watched as though it were a home (to try a filesystem out)
     if (const int at = app.arguments().indexOf(QStringLiteral("--home")); print && at > 0 && at + 1 < app.arguments().size()) {
         const QString real = QFileInfo(app.arguments().at(at + 1)).canonicalFilePath();
-        homes = {{0, real, real, {}, {}, {}, {}}};
+        homes = {{0, real, real, {}, {}, {}, {}, {}}};
     }
     if (homes.isEmpty()) {
         err << "no user homes found\n";
@@ -100,7 +86,7 @@ int main(int argc, char **argv)
         for (const NewestTree::Home &home : homes) {
             QStringList roots{home.real};
             for (const MountEntry &entry : table) {
-                if (entry.point.startsWith(home.real + QLatin1Char('/')) && !hiddenBelow(entry.point, home.real) && !roots.contains(entry.point)) {
+                if (entry.point.startsWith(home.real + QLatin1Char('/')) && tree.shown(entry.point) && !roots.contains(entry.point)) {
                     roots.append(entry.point);
                 }
             }

@@ -56,8 +56,9 @@ So the listening has to happen in a small privileged service that runs all the t
    The marks are set again whenever the mounts change. Nothing is kept open on a filesystem, so a disk mounted
    inside a home can still be unmounted.
 2. For each change (modified, attributes, created, deleted, moved) it turns the folder's file handle back into
-   a path. A change outside every home is dropped at once and never kept, and so is one inside a hidden folder
-   (caches, settings, containers): like a file manager, which does not show them. `.git` still counts.
+   a path. A change outside every home is dropped at once and never kept, and so is one inside a folder that is
+   left out: the hidden ones, as the list comes (caches, settings, containers), like a file manager, which does
+   not show them. `.git` still counts.
 3. It records the time on that folder and on every folder above it, up to the home.
 4. The table is saved in its state directory every minute and when it stops, so it survives restarts.
 5. Applications ask over D-Bus.
@@ -108,7 +109,8 @@ and Snap applications too). Either may be empty: a process that lives a moment m
 
 Left out, because nobody looks for them among recent files:
 
-- what is hidden or inside a hidden folder, and temporary, lock and partial-download files;
+- temporary, lock and partial-download files (and what is hidden or inside a hidden folder, as the list of what
+  is left out comes: see below);
 - a file opened for writing and closed unwritten, and changes of attributes only (tags, permissions, dates);
 - what is built from something else: object and bytecode files (`.o`, `.pyc`, `.class`...), and what is inside
   the folders build systems fill (`build`, `build-*`, `CMakeFiles`, `node_modules`, `__pycache__`...);
@@ -116,18 +118,21 @@ Left out, because nobody looks for them among recent files:
 
 ### Leaving things out
 
-Hidden folders (`.local`, `.cache`, `.config`...) are never recorded. What else is left out is written in two
-files, nothing is built into the program: `/etc/ng-fsevents/exclude`, for everyone, comes with the disks of
-virtual machines in it (`*.qcow2`, `*.qcow`, `*.vmdk`, `*.vdi`, `*.vhd`, `*.vhdx`: written to all the time, and never
-"a recent file"), and each user adds their own in `~/.config/ng-fsevents/exclude`; one entry
+What is left out is written in two files, nothing is built into the program. `/etc/ng-fsevents/exclude`, for
+everyone, comes with hidden folders and hidden files in it (`.*/` and `.*`: settings, caches, containers, what
+programs keep for themselves) and the disks of virtual machines (`*.qcow2`, `*.qcow`, `*.vmdk`, `*.vdi`, `*.vhd`,
+`*.vhdx`: written to all the time, and never "a recent file"); whoever administers the computer can take a line
+out of it. Each user adds their own in `~/.config/ng-fsevents/exclude`; one entry
 per line, read again as soon as the file is saved:
 
 ```
 # files by name, with * and ? (upper and lower case alike): no entry in the journal of the files
 *.iso
 backup-*.tar
-# a folder of the home (or an absolute path): nothing in it is recorded, as if it were hidden
+# a folder of the home (or an absolute path): nothing in it is recorded
 KVM/
+# a folder's name with * or ?: every folder of that name, wherever it is
+temp-*/
 Projects/huge-dataset/
 ```
 

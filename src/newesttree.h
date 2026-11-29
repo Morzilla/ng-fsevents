@@ -22,6 +22,7 @@ public:
         // what the user (and the administrator) asked to leave out: see loadExclusions()
         QList<QRegularExpression> excludedNames;
         QStringList excludedFolders; // real paths
+        QList<QRegularExpression> excludedFolderNames; // folders by name, at any depth (".*": the hidden ones)
         QList<QRegularExpression> includedNames; // where not empty, only these names are recorded
         QStringList includedFolders; // where not empty, only what is in these folders (real paths)
     };
@@ -58,7 +59,10 @@ public:
      * Reads what is to be left out for each home: /etc/ng-fsevents/exclude (everyone) and
      * ~/.config/ng-fsevents/exclude (that user). One entry per line, # for comments:
      *   *.iso          files by name, with * and ? (upper and lower case alike): no entry in the journal of the files
-     *   KVM/           a folder of the home (or an absolute path): nothing in it is recorded, as if it were hidden
+     *   KVM/           a folder of the home (or an absolute path): nothing in it is recorded
+     *   temp-?/        a folder's name with * or ?: every folder of that name, at any depth. The file for everyone
+     *                  comes with the hidden files and folders written this way (a dot and a star, with and without
+     *                  the slash)
      * The opposite list, in files named "include" beside those: where it has entries, only the names and the
      * folders it lists are recorded (names and folders each on their own: with both, a file must match both).
      * The user's file is read as it is (a regular file of that user, at most 64 KiB), never followed as a link.
