@@ -1,0 +1,26 @@
+Source: ng-fsevents
+Section: kde
+Priority: optional
+Maintainer: Morzilla <3956663+Morzilla@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake,
+               qt6-base-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/Morzilla/ng-fsevents
+Rules-Requires-Root: no
+
+Package: ng-fsevents
+Architecture: linux-any
+Depends: ${shlibs:Depends}, ${misc:Depends}, default-dbus-system-bus | dbus-system-bus
+Enhances: ng-recent
+Description: journal of what changes in the users' home folders
+ A small system service that asks the kernel (fanotify) what changes in the
+ home folders and keeps a short journal of it: which files were made, changed
+ or moved, when, and by which program. It records names and times, never the
+ contents of a file, and each user can read only their own entries, over D-Bus
+ (org.ng.FsEvents1). With it, the "Recent Files" of ng-recent, shown by Dolphin
+ NG and Dialog NG, also tells what happened while no file manager was open and
+ names the application that did it.
+ .
+ The service runs as root with only the two capabilities fanotify needs. It
+ cannot watch a home folder on overlayfs, a network filesystem or FUSE.
