@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
-%global commit      COMMIT
+%global commit      c185b3d900cddafc2a6365e85527dfdd6d07007c
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
-%global snapdate    SNAPDATE
+%global snapdate    202611292157
 # snapdate: date and time of the commit (YYYYMMDDHHMM), so that two snapshots of one day sort in order
 
 Name:           ng-fsevents
@@ -68,5 +68,5 @@ fi
 %{_datadir}/dbus-1/system.d/org.ng.FsEvents1.conf
 
 %changelog
-* Sun Nov 29 2026 Morzilla <3956663+Morzilla@users.noreply.github.com> - 0.3^SNAPDATEgitSHORT-1
+* Sun Nov 29 2026 Morzilla <3956663+Morzilla@users.noreply.github.com> - 0.3^202611292157gitc185b3d-1
 - First package
