@@ -185,7 +185,23 @@ A home that is a symbolic link is known by both names: ask through either, the a
 
 ## Install
 
-The graphical installer of the NG desktop installs it: it is the tile **In real time**, next to Recent Files, which
+**Fedora 44 and 45** ([COPR](https://copr.fedorainfracloud.org/coprs/morzilla/desktop-ng/)):
+
+```sh
+sudo dnf copr enable morzilla/desktop-ng
+sudo dnf install ng-fsevents
+```
+
+**Kubuntu 26.04** ([PPA](https://launchpad.net/~mori-daniele/+archive/ubuntu/desktop-ng)):
+
+```sh
+sudo add-apt-repository ppa:mori-daniele/desktop-ng
+sudo apt install ng-fsevents
+```
+
+The package enables the service and starts it: installing it is asking for it. `sudo systemctl disable --now
+ng-fsevents` stops it; removing the package removes it. Anywhere else, the graphical installer of the NG desktop
+installs it: it is the tile **In real time**, next to Recent Files, which
 it needs. It is off at the start, as it is the one part that runs as root outside the home folder, and ticking it
 shows what is being switched on. The installer offers it only where it can work: it looks at the kernel (fanotify,
 Linux 5.13 or later) and at the filesystem of the home folder (see [Filesystems](#filesystems)), and elsewhere the
