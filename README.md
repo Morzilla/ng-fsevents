@@ -116,9 +116,10 @@ Left out, because nobody looks for them among recent files:
 
 ### Leaving things out
 
-Hidden folders (`.local`, `.cache`, `.config`...) are never recorded, and neither are the disks of virtual
-machines (`*.qcow2`, `*.vmdk`, `*.vdi`, `*.vhd`, `*.vhdx`). Each user can add to that in
-`~/.config/ng-fsevents/exclude`, and the administrator for everyone in `/etc/ng-fsevents/exclude`; one entry
+Hidden folders (`.local`, `.cache`, `.config`...) are never recorded. What else is left out is written in two
+files, nothing is built into the program: `/etc/ng-fsevents/exclude`, for everyone, comes with the disks of
+virtual machines in it (`*.qcow2`, `*.qcow`, `*.vmdk`, `*.vdi`, `*.vhd`, `*.vhdx`: written to all the time, and never
+"a recent file"), and each user adds their own in `~/.config/ng-fsevents/exclude`; one entry
 per line, read again as soon as the file is saved:
 
 ```
@@ -131,6 +132,23 @@ Projects/huge-dataset/
 ```
 
 At most 200 entries. The user's file is read only if it is a regular file of that user, at most 64 KiB.
+
+The opposite list is in files named `include` beside those (`/etc/ng-fsevents/include`,
+`~/.config/ng-fsevents/include`), with the same entries. While it is empty or missing, everything is recorded;
+with entries in it, only what they name is:
+
+```
+# only documents...
+*.docx
+*.odt
+# ...and only in these folders
+Documents/
+Work/
+```
+
+Names and folders count each on their own: with names only, those names anywhere in the home; with folders only,
+everything in those folders; with both, a file must match one of each. What `exclude` leaves out stays out all
+the same. `Status()` tells how many entries each list has (`exclusions`, `inclusions`).
 
 A file written to without pause (the disk of a running virtual machine, a database, a log) does not keep the
 service busy whatever its name: past 20 writes in a second the kernel is told to keep that file's writes to

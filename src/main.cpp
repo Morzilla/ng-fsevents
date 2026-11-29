@@ -60,7 +60,7 @@ int main(int argc, char **argv)
     // --print --home <folder>: that folder is watched as though it were a home (to try a filesystem out)
     if (const int at = app.arguments().indexOf(QStringLiteral("--home")); print && at > 0 && at + 1 < app.arguments().size()) {
         const QString real = QFileInfo(app.arguments().at(at + 1)).canonicalFilePath();
-        homes = {{0, real, real, {}, {}}};
+        homes = {{0, real, real, {}, {}, {}, {}}};
     }
     if (homes.isEmpty()) {
         err << "no user homes found\n";
@@ -287,7 +287,12 @@ int main(int argc, char **argv)
     journal.prune();
     QTimer saver;
     int saves = 0;
-    QDateTime everyoneChanged = QFileInfo(QStringLiteral("/etc/ng-fsevents/exclude")).lastModified();
+    // (both files for everyone: what is left out, and the list of the only things recorded)
+    const auto everyoneStamp = [] {
+        return QFileInfo(QStringLiteral("/etc/ng-fsevents/exclude")).lastModified().toMSecsSinceEpoch() * 31
+            + QFileInfo(QStringLiteral("/etc/ng-fsevents/include")).lastModified().toMSecsSinceEpoch();
+    };
+    qint64 everyoneChanged = everyoneStamp();
     QObject::connect(&saver, &QTimer::timeout, &app, [&] {
         if (tree.isDirty()) {
             tree.save(state);
@@ -301,7 +306,7 @@ int main(int argc, char **argv)
             journal.save(events);
         }
         // the administrator's exclusions are not in a home, nobody tells when they change: looked at here
-        const QDateTime changed = QFileInfo(QStringLiteral("/etc/ng-fsevents/exclude")).lastModified();
+        const qint64 changed = everyoneStamp();
         if (changed != everyoneChanged) {
             everyoneChanged = changed;
             tree.loadExclusions();

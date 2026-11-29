@@ -134,6 +134,7 @@ QVariantMap FsEventsService::Status()
             {QStringLiteral("reason"), reason},
             {QStringLiteral("files"), uint(m_journal->count(uid))},
             {QStringLiteral("exclusions"), uint(m_tree->exclusions(uid))},
+            {QStringLiteral("inclusions"), uint(m_tree->inclusions(uid))},
             {QStringLiteral("started"), qlonglong(m_started)},
             {QStringLiteral("overflowed"), qlonglong(m_tree->overflowedAt())},
             {QStringLiteral("days"), uint(14)},

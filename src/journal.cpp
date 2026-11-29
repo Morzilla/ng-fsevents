@@ -161,7 +161,7 @@ bool EventJournal::isNoise(const QString &name)
 
 bool EventJournal::wanted(const QString &folder, const QString &name, bool isFolder) const
 {
-    if (isNoise(name) || !m_tree->shown(folder) || m_tree->excludedName(folder, name)) {
+    if (isNoise(name) || !m_tree->shown(folder) || m_tree->excludedName(folder, name) || !m_tree->includedName(folder, name)) {
         return false;
     }
     // what is inside the folders build systems fill, at any depth (a folder by that name, not a file: "build-notes.txt")

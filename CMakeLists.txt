@@ -26,3 +26,6 @@ set(SYSTEMD_SYSTEM_UNIT_DIR "/usr/lib/systemd/system" CACHE PATH "Where systemd 
 configure_file(data/ng-fsevents.service.in ng-fsevents.service @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/ng-fsevents.service DESTINATION ${SYSTEMD_SYSTEM_UNIT_DIR})
 install(FILES data/org.ng.FsEvents1.conf DESTINATION ${DBUS_SYSTEM_POLICY_DIR})
+# what is left out for everyone, as it comes: the service reads it at this fixed place
+set(NG_FSEVENTS_CONFIG_DIR "/etc/ng-fsevents" CACHE PATH "Where the service reads what to leave out for everyone")
+install(FILES data/exclude DESTINATION ${NG_FSEVENTS_CONFIG_DIR})
