@@ -139,8 +139,14 @@ EventJournal::EventJournal(const NewestTree *tree)
 
 bool EventJournal::isNoise(const QString &name)
 {
-    if (name.isEmpty() || name.startsWith(QLatin1Char('.')) || name.endsWith(QLatin1Char('~'))) {
-        return true; // hidden, or a backup copy
+    if (name.isEmpty() || name.endsWith(QLatin1Char('~'))) {
+        return true; // a backup copy
+    }
+    // (hidden names are not noise by themselves: the list of what is left out names them, as it comes. These are
+    // the hidden ones programs make while they save or hold a file)
+    if (name.startsWith(QLatin1String(".~lock.")) || name.startsWith(QLatin1String(".goutputstream-")) || name.startsWith(QLatin1String(".#"))
+        || name.startsWith(QLatin1String(".nfs")) || name.startsWith(QLatin1String(".fuse_hidden"))) {
+        return true;
     }
     if (name.startsWith(QLatin1Char('#')) && name.endsWith(QLatin1Char('#'))) {
         return true; // Emacs
@@ -161,7 +167,7 @@ bool EventJournal::isNoise(const QString &name)
 
 bool EventJournal::wanted(const QString &folder, const QString &name, bool isFolder) const
 {
-    if (isNoise(name) || !m_tree->shown(folder) || m_tree->excludedName(folder, name)) {
+    if (isNoise(name) || !m_tree->shown(folder) || m_tree->excludedName(folder, name) || !m_tree->includedName(folder, name)) {
         return false;
     }
     // what is inside the folders build systems fill, at any depth (a folder by that name, not a file: "build-notes.txt")

@@ -56,8 +56,9 @@ So the listening has to happen in a small privileged service that runs all the t
    The marks are set again whenever the mounts change. Nothing is kept open on a filesystem, so a disk mounted
    inside a home can still be unmounted.
 2. For each change (modified, attributes, created, deleted, moved) it turns the folder's file handle back into
-   a path. A change outside every home is dropped at once and never kept, and so is one inside a hidden folder
-   (caches, settings, containers): like a file manager, which does not show them. `.git` still counts.
+   a path. A change outside every home is dropped at once and never kept, and so is one inside a folder that is
+   left out: the hidden ones, as the list comes (caches, settings, containers), like a file manager, which does
+   not show them. `.git` still counts.
 3. It records the time on that folder and on every folder above it, up to the home.
 4. The table is saved in its state directory every minute and when it stops, so it survives restarts.
 5. Applications ask over D-Bus.
@@ -108,7 +109,8 @@ and Snap applications too). Either may be empty: a process that lives a moment m
 
 Left out, because nobody looks for them among recent files:
 
-- what is hidden or inside a hidden folder, and temporary, lock and partial-download files;
+- temporary, lock and partial-download files (and what is hidden or inside a hidden folder, as the list of what
+  is left out comes: see below);
 - a file opened for writing and closed unwritten, and changes of attributes only (tags, permissions, dates);
 - what is built from something else: object and bytecode files (`.o`, `.pyc`, `.class`...), and what is inside
   the folders build systems fill (`build`, `build-*`, `CMakeFiles`, `node_modules`, `__pycache__`...);
@@ -116,21 +118,42 @@ Left out, because nobody looks for them among recent files:
 
 ### Leaving things out
 
-Hidden folders (`.local`, `.cache`, `.config`...) are never recorded, and neither are the disks of virtual
-machines (`*.qcow2`, `*.vmdk`, `*.vdi`, `*.vhd`, `*.vhdx`). Each user can add to that in
-`~/.config/ng-fsevents/exclude`, and the administrator for everyone in `/etc/ng-fsevents/exclude`; one entry
+What is left out is written in two files, nothing is built into the program. `/etc/ng-fsevents/exclude`, for
+everyone, comes with hidden folders and hidden files in it (`.*/` and `.*`: settings, caches, containers, what
+programs keep for themselves) and the disks of virtual machines (`*.qcow2`, `*.qcow`, `*.vmdk`, `*.vdi`, `*.vhd`,
+`*.vhdx`: written to all the time, and never "a recent file"); whoever administers the computer can take a line
+out of it. Each user adds their own in `~/.config/ng-fsevents/exclude`; one entry
 per line, read again as soon as the file is saved:
 
 ```
 # files by name, with * and ? (upper and lower case alike): no entry in the journal of the files
 *.iso
 backup-*.tar
-# a folder of the home (or an absolute path): nothing in it is recorded, as if it were hidden
+# a folder of the home (or an absolute path): nothing in it is recorded
 KVM/
+# a folder's name with * or ?: every folder of that name, wherever it is
+temp-*/
 Projects/huge-dataset/
 ```
 
 At most 200 entries. The user's file is read only if it is a regular file of that user, at most 64 KiB.
+
+The opposite list is in files named `include` beside those (`/etc/ng-fsevents/include`,
+`~/.config/ng-fsevents/include`), with the same entries. While it is empty or missing, everything is recorded;
+with entries in it, only what they name is:
+
+```
+# only documents...
+*.docx
+*.odt
+# ...and only in these folders
+Documents/
+Work/
+```
+
+Names and folders count each on their own: with names only, those names anywhere in the home; with folders only,
+everything in those folders; with both, a file must match one of each. What `exclude` leaves out stays out all
+the same. `Status()` tells how many entries each list has (`exclusions`, `inclusions`).
 
 A file written to without pause (the disk of a running virtual machine, a database, a log) does not keep the
 service busy whatever its name: past 20 writes in a second the kernel is told to keep that file's writes to
@@ -182,6 +205,37 @@ A home that is a symbolic link is known by both names: ask through either, the a
 
 - **Flatpak**: sandboxed applications cannot reach a system service like this; they would need a portal.
 - Notifications pushed to the clients (today they ask), per user, never broadcast.
+
+## Install
+
+**Fedora 44 and 45** ([COPR](https://copr.fedorainfracloud.org/coprs/morzilla/desktop-ng/)):
+
+```sh
+sudo dnf copr enable morzilla/desktop-ng
+sudo dnf install ng-fsevents
+```
+
+**Kubuntu 26.04** ([PPA](https://launchpad.net/~mori-daniele/+archive/ubuntu/desktop-ng)):
+
+```sh
+sudo add-apt-repository ppa:mori-daniele/desktop-ng
+sudo apt install ng-fsevents
+```
+
+The package enables the service and starts it: installing it is asking for it. `sudo systemctl disable --now
+ng-fsevents` stops it; removing the package removes it. Anywhere else, the graphical installer of the NG desktop
+installs it: it is the tile **In real time**, next to Recent Files, which
+it needs. It is off at the start, as it is the one part that runs as root outside the home folder, and ticking it
+shows what is being switched on. The installer offers it only where it can work: it looks at the kernel (fanotify,
+Linux 5.13 or later) and at the filesystem of the home folder (see [Filesystems](#filesystems)), and elsewhere the
+tile is off and says why. **Uninstall** removes the service with its journal. What each page and each part does:
+[Breeze NG → The graphical installer](https://github.com/Morzilla/breeze-ng/blob/ng/NG.md#the-graphical-installer).
+
+```sh
+bash <(curl -fsSL https://raw.githubusercontent.com/Morzilla/breeze-ng/ng/ng/install-gui.sh)
+```
+
+<img src="https://raw.githubusercontent.com/Morzilla/breeze-ng/ng/ng/screenshots/installer-service.png" width="560" alt="The graphical installer with the real-time service ticked: a panel says what is being switched on">
 
 ## Try it
 
