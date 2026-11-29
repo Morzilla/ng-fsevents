@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
-%global commit      c185b3d900cddafc2a6365e85527dfdd6d07007c
+%global commit      0d6235afd14a642df5ac6589114779c03ad0ee34
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
-%global snapdate    202611292157
+%global snapdate    202611292229
 # snapdate: date and time of the commit (YYYYMMDDHHMM), so that two snapshots of one day sort in order
 
 Name:           ng-fsevents
@@ -70,5 +70,9 @@ fi
 %config(noreplace) %{_sysconfdir}/ng-fsevents/exclude
 
 %changelog
+* Sun Nov 29 2026 Morzilla <3956663+Morzilla@users.noreply.github.com> - 0.3^202611292229git0d6235a-1
+- Nothing is left out by the program itself: the disks of virtual machines are listed in /etc/ng-fsevents/exclude, a configuration file
+- A list of the only things to record: /etc/ng-fsevents/include and ~/.config/ng-fsevents/include
+
 * Sun Nov 29 2026 Morzilla <3956663+Morzilla@users.noreply.github.com> - 0.3^202611292157gitc185b3d-1
 - First package
