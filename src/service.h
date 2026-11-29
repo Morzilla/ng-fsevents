@@ -45,6 +45,14 @@ public Q_SLOTS:
      *  its files have in common, first and last moment in milliseconds, how many files, kinds, program,
      *  application): see FileOperation. The entries of Events say which operation they were part of. */
     QList<FileOperation> Operations(qlonglong since, uint atLeast, uint limit);
+    /** How many files of the caller's home were last changed on each day, from @p since (milliseconds) on:
+     *  "yyyy-MM-dd" -> the number (u), the day being the one of a clock @p offsetSeconds east of UTC (the
+     *  caller's). For a calendar of what happened. */
+    QVariantMap DayCounts(qlonglong since, int offsetSeconds);
+    /** The files of the caller's home worked on at least @p atLeast times and changed at @p since (milliseconds)
+     *  or later: path -> how many times (u), the @p limit most worked on (never more than 200). Changes less
+     *  than a minute apart are one time. */
+    QVariantMap Returns(qlonglong since, uint atLeast, uint limit);
     /**
      * How the service is doing for the caller: "watched" (b: the caller's home is listened to), "reason" (s: why
      * not, in the kernel's words), "files" (u: entries of the journal of the files), "started" (x: since when it

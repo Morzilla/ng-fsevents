@@ -73,6 +73,8 @@ On the system bus, object `/org/ng/FsEvents1`:
 | `ChangedSince(x since) → as` | the folders of your home that changed at `since` or later, at most 1000. The second asked for is included, so a folder may come again with the next call |
 | `Events(x since, u limit) → a(sxusst)` | the latest that happened to each file and folder of your home, at `since` (**milliseconds**) or later, newest first, at most `limit` (never more than 2000). Each is (path, when in milliseconds, kinds, program, application, operation) |
 | `Operations(x since, u atLeast, u limit) → a(tsxxuuss)` | the things done in one go that ended at `since` or later and changed at least `atLeast` files: (id, the folder their files have in common, first and last moment, how many files, kinds, program, application) |
+| `DayCounts(x since, i offsetSeconds) → a{sv}` | how many files were last changed on each day from `since` on: "yyyy-MM-dd" → the number, the day being the one of a clock `offsetSeconds` east of UTC (the caller's). For a calendar |
+| `Returns(x since, u atLeast, u limit) → a{sv}` | the files worked on at least `atLeast` times and changed at `since` or later: path → how many times, the `limit` most worked on (at most 200). Changes less than a minute apart are one time |
 | `Status() → a{sv}` | how the service is doing for the caller: `watched` (its home is listened to), `reason` (why not), `files` (entries of the journal of the files), `started`, `overflowed` (when events were last lost), `days`, `version` |
 | `Now() → x` | the service's clock, to call `ChangedSince` from later on |
 

@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include "journal.h"
+
+#include <QDateTime>
+
+#include <QTimeZone>
 #include "newesttree.h"
 
 #include <QDataStream>
@@ -12,7 +16,8 @@
 
 namespace
 {
-constexpr quint32 s_magic = 0x4e474a32; // "NGJ2": the entries, the operations, the next operation's number
+constexpr quint32 s_magic = 0x4e474a33; // "NGJ3": the entries (with how many times each was worked on), the operations, the next operation's number
+constexpr quint32 s_magic2 = 0x4e474a32; // "NGJ2", read too: the same without the times
 constexpr qint64 s_keepMs = 14LL * 24 * 3600 * 1000;
 constexpr int s_keepCount = 20000;
 constexpr int s_keepOperations = 5000;
@@ -256,6 +261,9 @@ void EventJournal::put(const QString &path, quint32 kinds, int pid, qint64 when)
     // what is created and then written to within moments is still "created" (a copy, a download, a new document)
     const bool sameBurst = entry.when > 0 && when - entry.when < 60 * 1000;
     const quint32 before = entry.kinds;
+    if (!sameBurst && !(kinds & FileEvent::Folder)) {
+        ++entry.times; // (worked on once more: what follows within a minute is the same sitting)
+    }
     // (who did the latest thing to it decides whether it was done by hand)
     entry.kinds = (sameBurst ? (before & (FileEvent::Created | FileEvent::Moved)) : 0) | kinds | (by.service.isEmpty() ? 0 : quint32(FileEvent::Automatic));
     entry.when = when;
@@ -367,6 +375,45 @@ void EventJournal::prune()
     m_dirty |= gone > 0;
 }
 
+QVariantMap EventJournal::dayCounts(uint uid, qint64 since, int offsetSeconds) const
+{
+    QHash<qint64, uint> perDay; // day number (of the caller's clock) -> entries
+    const qint64 offset = qBound(-14 * 3600, offsetSeconds, 14 * 3600) * qint64(1000);
+    for (auto it = m_entries.cbegin(); it != m_entries.cend(); ++it) {
+        if (it->when < since || (it->kinds & FileEvent::Folder) || m_tree->named(uid, it.key()).isEmpty()) {
+            continue;
+        }
+        ++perDay[(it->when + offset) / (24 * 3600 * 1000)];
+    }
+    QVariantMap days;
+    for (auto it = perDay.cbegin(); it != perDay.cend(); ++it) {
+        days.insert(QDateTime::fromMSecsSinceEpoch(it.key() * 24 * 3600 * 1000, QTimeZone::UTC).date().toString(Qt::ISODate), it.value());
+    }
+    return days;
+}
+
+QVariantMap EventJournal::returns(uint uid, qint64 since, uint atLeast, int limit) const
+{
+    QList<std::pair<quint32, QString>> found;
+    for (auto it = m_entries.cbegin(); it != m_entries.cend(); ++it) {
+        if (it->when < since || it->times < atLeast || (it->kinds & FileEvent::Folder)) {
+            continue;
+        }
+        const QString path = m_tree->named(uid, it.key());
+        if (!path.isEmpty()) {
+            found.append({it->times, path});
+        }
+    }
+    std::sort(found.begin(), found.end(), [](const auto &a, const auto &b) {
+        return a.first > b.first;
+    });
+    QVariantMap files;
+    for (int i = 0; i < found.size() && i < limit; ++i) {
+        files.insert(found.at(i).second, found.at(i).first);
+    }
+    return files;
+}
+
 QList<FileEvent> EventJournal::events(uint uid, qint64 since, int limit) const
 {
     QList<FileEvent> list;
@@ -454,7 +501,7 @@ bool EventJournal::load(const QString &file)
     quint32 magic = 0;
     quint32 count = 0;
     stream >> magic >> count;
-    if (magic != s_magic || count > 10 * s_keepCount) {
+    if ((magic != s_magic && magic != s_magic2) || count > 10 * s_keepCount) {
         return false;
     }
     QHash<QString, Entry> entries;
@@ -462,6 +509,11 @@ bool EventJournal::load(const QString &file)
         QString path;
         Entry entry;
         stream >> path >> entry.when >> entry.kinds >> entry.operation >> entry.program >> entry.app;
+        if (magic == s_magic) {
+            stream >> entry.times;
+        } else {
+            entry.times = 1; // (a journal of before the times were counted)
+        }
         const int slash = path.lastIndexOf(QLatin1Char('/'));
         // (still inside a home, and not something left out since)
         if (slash > 0 && wanted(path.left(slash), path.mid(slash + 1), entry.kinds & FileEvent::Folder)) {
@@ -503,7 +555,7 @@ bool EventJournal::save(const QString &file) const
     QDataStream stream(&f);
     stream << s_magic << quint32(m_entries.size());
     for (auto it = m_entries.cbegin(); it != m_entries.cend(); ++it) {
-        stream << it.key() << it->when << it->kinds << it->operation << it->program << it->app;
+        stream << it.key() << it->when << it->kinds << it->operation << it->program << it->app << it->times;
     }
     stream << quint32(m_operations.size());
     for (auto it = m_operations.cbegin(); it != m_operations.cend(); ++it) {

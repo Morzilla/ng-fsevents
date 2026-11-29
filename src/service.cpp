@@ -87,6 +87,24 @@ QList<FileOperation> FsEventsService::Operations(qlonglong since, uint atLeast, 
     return m_journal->operations(uid, since, int(qMin(atLeast, 1000000u)), int(qMin(limit, 2000u)));
 }
 
+QVariantMap FsEventsService::DayCounts(qlonglong since, int offsetSeconds)
+{
+    uint uid = 0;
+    if (!callerUid(&uid)) {
+        return {};
+    }
+    return m_journal->dayCounts(uid, since, offsetSeconds);
+}
+
+QVariantMap FsEventsService::Returns(qlonglong since, uint atLeast, uint limit)
+{
+    uint uid = 0;
+    if (!callerUid(&uid)) {
+        return {};
+    }
+    return m_journal->returns(uid, since, qMax(atLeast, 1u), int(qMin(limit, 200u)));
+}
+
 bool FsEventsService::callerUid(uint *uid)
 {
     const auto reply = connection().interface()->serviceUid(message().service());
@@ -138,7 +156,7 @@ QVariantMap FsEventsService::Status()
             {QStringLiteral("started"), qlonglong(m_started)},
             {QStringLiteral("overflowed"), qlonglong(m_tree->overflowedAt())},
             {QStringLiteral("days"), uint(14)},
-            {QStringLiteral("version"), QStringLiteral("0.3")}});
+            {QStringLiteral("version"), QStringLiteral("0.4")}});
     return status;
 }
 

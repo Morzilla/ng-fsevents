@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QHash>
+#include <QVariantMap>
 #include <QList>
 #include <QSet>
 #include <QString>
@@ -74,6 +75,12 @@ public:
     /** The entries of @p uid's home at @p since (milliseconds) or later, newest first, at most @p limit; paths
      *  named through the home as the account has it. */
     QList<FileEvent> events(uint uid, qint64 since, int limit) const;
+    /** How many entries of @p uid's home each day has, from @p since on: "yyyy-MM-dd" (the day as it is
+     *  @p offsetSeconds east of UTC, the caller's clock) -> the number. Folders are not counted. */
+    QVariantMap dayCounts(uint uid, qint64 since, int offsetSeconds) const;
+    /** The files of @p uid's home worked on at least @p atLeast times, changed at @p since or later: path -> times,
+     *  the @p limit most worked on. */
+    QVariantMap returns(uint uid, qint64 since, uint atLeast, int limit) const;
     /** The operations of @p uid's home that ended at @p since or later and changed at least @p atLeast files,
      *  newest first, at most @p limit. */
     QList<FileOperation> operations(uint uid, qint64 since, int atLeast, int limit) const;
@@ -96,6 +103,7 @@ private:
         quint64 operation = 0;
         QString program;
         QString app;
+        quint32 times = 0; // how many times it was worked on: changes more than a minute apart count as one each
     };
     struct Who {
         QString program;
