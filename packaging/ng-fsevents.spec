@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
-%global commit      ce8231b1cba841c3bb1b35ee08dae0447e256b0f
+%global commit      e6893a73bb80c24b73954191137c174b871a94bf
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
-%global snapdate    202611292235
+%global snapdate    202611292334
 # snapdate: date and time of the commit (YYYYMMDDHHMM), so that two snapshots of one day sort in order
 
 Name:           ng-fsevents
@@ -71,6 +71,10 @@ fi
 %config(noreplace) %{_sysconfdir}/ng-fsevents/exclude
 
 %changelog
+* Mon Nov 30 2026 Morzilla <3956663+Morzilla@users.noreply.github.com> - 0.3^202611292334gite6893a7-1
+- DayCounts and Returns: how many files each day holds and how often each was worked on
+- Review fixes: lists that reload reach the mounts, folder names and links in the include list, bounds
+
 * Sun Nov 29 2026 Morzilla <3956663+Morzilla@users.noreply.github.com> - 0.3^202611292235gitce8231b-1
 - Nothing is left out by the program itself: hidden folders and files and the disks of virtual machines are listed in /etc/ng-fsevents/exclude, a configuration file
 - A list of the only things to record: /etc/ng-fsevents/include and ~/.config/ng-fsevents/include
