@@ -69,6 +69,7 @@ fi
 %{_datadir}/dbus-1/system.d/org.ng.FsEvents1.conf
 %dir %{_sysconfdir}/ng-fsevents
 %config(noreplace) %{_sysconfdir}/ng-fsevents/exclude
+%config(noreplace) %{_sysconfdir}/ng-fsevents/always
 
 %changelog
 * Mon Nov 30 2026 Morzilla <3956663+Morzilla@users.noreply.github.com> - 0.3^202611292334gite6893a7-1

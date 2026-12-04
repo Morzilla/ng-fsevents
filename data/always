@@ -1,0 +1,14 @@
+# Folders the file change service (ng-fsevents) records all the same, for every user of this computer, even
+# though they are hidden or left out by "exclude": places where programs keep files that are your own.
+# It is read again as soon as it is saved. Each user adds their own in ~/.config/ng-fsevents/always.
+#
+# One folder a line: of each home ("~/" or a plain path) or absolute. A * or ? stands for any name within
+# one part of the path. Names left out ("*.iso", hidden files) stay out in these folders too.
+
+# Telegram: what is downloaded from a chat and opened goes here (Flatpak, Snap, a plain install)
+~/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata/temp_data/
+~/snap/telegram-desktop/current/.local/share/TelegramDesktop/tdata/temp_data/
+~/.local/share/TelegramDesktop/tdata/temp_data/
+
+# Any Flatpak application's own Downloads folder (one that saves there rather than in ~/Downloads)
+~/.var/app/*/Downloads/

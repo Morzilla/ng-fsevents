@@ -46,7 +46,7 @@ int main(int argc, char **argv)
     // --print --home <folder>: that folder is watched as though it were a home (to try a filesystem out)
     if (const int at = app.arguments().indexOf(QStringLiteral("--home")); print && at > 0 && at + 1 < app.arguments().size()) {
         const QString real = QFileInfo(app.arguments().at(at + 1)).canonicalFilePath();
-        homes = {{0, real, real, {}, {}, {}, {}, {}, {}}};
+        homes = {{0, real, real, {}, {}, {}, {}, {}, {}, {}, {}}};
     }
     if (homes.isEmpty()) {
         err << "no user homes found\n";
@@ -274,10 +274,11 @@ int main(int argc, char **argv)
     journal.prune();
     QTimer saver;
     int saves = 0;
-    // (both files for everyone: what is left out, and the list of the only things recorded)
+    // (the files for everyone: what is left out, the list of the only things recorded, what is recorded all the same)
     const auto everyoneStamp = [] {
         return QFileInfo(QStringLiteral("/etc/ng-fsevents/exclude")).lastModified().toMSecsSinceEpoch() * 31
-            + QFileInfo(QStringLiteral("/etc/ng-fsevents/include")).lastModified().toMSecsSinceEpoch();
+            + QFileInfo(QStringLiteral("/etc/ng-fsevents/include")).lastModified().toMSecsSinceEpoch() * 17
+            + QFileInfo(QStringLiteral("/etc/ng-fsevents/always")).lastModified().toMSecsSinceEpoch();
     };
     qint64 everyoneChanged = everyoneStamp();
     QObject::connect(&saver, &QTimer::timeout, &app, [&] {

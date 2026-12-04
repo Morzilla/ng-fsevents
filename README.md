@@ -159,6 +159,19 @@ Names and folders count each on their own: with names only, those names anywhere
 everything in those folders; with both, a file must match one of each. What `exclude` leaves out stays out all
 the same. `Status()` tells how many entries each list has (`exclusions`, `inclusions`).
 
+Some programs keep files that are yours in a hidden folder: Telegram puts what is downloaded from a chat in
+`~/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata/temp_data/`. The folders in files named `always`
+(`/etc/ng-fsevents/always`, `~/.config/ng-fsevents/always`) are recorded all the same, hidden or left out by
+`exclude`. One folder a line, of the home or absolute; a `*` or `?` stands for any name within one part of the
+path. Names left out (`*.iso`, hidden files) stay out in those folders too. The file for everyone comes with
+Telegram's folders (Flatpak, Snap and a plain install) and the Downloads folder of any Flatpak application:
+
+```
+~/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata/temp_data/
+# any Flatpak application's own Downloads folder
+~/.var/app/*/Downloads/
+```
+
 A file written to without pause (the disk of a running virtual machine, a database, a log) does not keep the
 service busy whatever its name: past 20 writes in a second the kernel is told to keep that file's writes to
 itself for a minute. Its closing is still told. Measured with 3 million writes in 8 seconds: 8 s of CPU

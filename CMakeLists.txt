@@ -28,4 +28,4 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/ng-fsevents.service DESTINATION ${SYST
 install(FILES data/org.ng.FsEvents1.conf DESTINATION ${DBUS_SYSTEM_POLICY_DIR})
 # what is left out for everyone, as it comes: the service reads it at this fixed place
 # (a fixed place, not one to choose when building: the program reads this very path)
-install(FILES data/exclude DESTINATION /etc/ng-fsevents)
+install(FILES data/exclude data/always DESTINATION /etc/ng-fsevents)

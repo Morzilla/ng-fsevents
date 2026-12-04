@@ -26,6 +26,10 @@ public:
         QList<QRegularExpression> includedNames; // where not empty, only these names are recorded
         QStringList includedFolders; // where not empty, only what is in these folders (real paths)
         QList<QRegularExpression> includedFolderNames; // ... or in folders of these names, at any depth
+        // folders recorded all the same, hidden or left out ("always": see loadExclusions()): each a pattern for the
+        // folder and what is below it, and the part of its path before any * or ? (where it may be)
+        QList<QRegularExpression> keptFolders;
+        QStringList keptRoots;
     };
 
     /** The homes of the human users (uid >= UID_MIN in /etc/login.defs, 1000 if not set). */
@@ -69,6 +73,12 @@ public:
      *                  the slash)
      * The opposite list, in files named "include" beside those: where it has entries, only the names and the
      * folders it lists are recorded (names and folders each on their own: with both, a file must match both).
+     * And the exceptions, in files named "always" beside those: folders recorded all the same, even hidden or left
+     * out by the lists above (programs that keep the user's own files in a hidden place: Telegram's downloads). One
+     * folder a line, of the home or absolute, "~/" for the home too, * and ? within one part of the path:
+     *   ~/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata/temp_data/
+     * (a star stands for one part of the path: any application's folder in ~/.var/app, not the folders below it)
+     * Names left out ("*.iso", hidden files) stay out in those folders too.
      * The user's file is read as it is (a regular file of that user, at most 64 KiB), never followed as a link.
      */
     void loadExclusions();
@@ -78,6 +88,8 @@ public:
     bool excludedName(const QString &real, const QString &name) const;
     /** How many exclusions @p uid's home has. */
     int exclusions(uint uid) const;
+    /** How many folders @p uid's "always" lists have (the one for everyone and the user's). */
+    int kept(uint uid) const;
     /** How many entries @p uid's "only these" list has (0: everything is recorded). */
     int inclusions(uint uid) const;
     /** Whether @p name in @p real may be recorded by the "only these" list of names (true when there is none). */

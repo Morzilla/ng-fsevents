@@ -54,7 +54,7 @@ QList<NewestTree::Home> NewestTree::userHomes()
         }
         // the kernel reports where a folder really is: a home that is a link is known by both names
         const QString real = QFileInfo(path).canonicalFilePath();
-        homes.append({entry->pw_uid, path, real.isEmpty() ? path : real, {}, {}, {}, {}, {}, {}});
+        homes.append({entry->pw_uid, path, real.isEmpty() ? path : real, {}, {}, {}, {}, {}, {}, {}, {}});
     }
     endpwent();
     return homes;
@@ -156,10 +156,46 @@ void NewestTree::loadExclusions()
             }
         }
     };
+    // the folders recorded all the same: a path, with * and ? within one part of it
+    const auto readKept = [](const Home &home, const QByteArray &text, QList<QRegularExpression> *patterns, QStringList *roots) {
+        const QStringList lines = QString::fromUtf8(text).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        for (QString line : lines) {
+            line = line.trimmed();
+            if (line.isEmpty() || line.startsWith(QLatin1Char('#')) || line.size() > 1024 || patterns->size() >= 206) {
+                continue;
+            }
+            if (line.startsWith(QLatin1String("~/"))) {
+                line.remove(0, 2);
+            }
+            QString folder = QDir::cleanPath(line.startsWith(QLatin1Char('/')) ? line : home.real + QLatin1Char('/') + line);
+            if (home.path != home.real && isUnder(folder, home.path)) {
+                folder = home.real + folder.mid(home.path.size());
+            }
+            const qsizetype wild = folder.indexOf(QRegularExpression(QStringLiteral("[*?\\[]")));
+            if (wild < 0) {
+                // (changes are told with real paths: a folder reached through a link is kept as what it leads to)
+                if (const QString resolved = QFileInfo(folder).canonicalFilePath(); !resolved.isEmpty()) {
+                    folder = resolved;
+                }
+            }
+            if (!isUnder(folder, home.real) || folder == home.real) {
+                continue; // (inside the home: the home itself would be everything, hidden things included)
+            }
+            // (a * stops at a slash: one part of the path; the folder and everything below it)
+            const QString inner = QRegularExpression::wildcardToRegularExpression(folder, QRegularExpression::UnanchoredWildcardConversion);
+            const QRegularExpression pattern(QRegularExpression::anchoredPattern(QStringLiteral("(?:%1)(?:/.*)?").arg(inner)));
+            if (!pattern.isValid()) {
+                continue;
+            }
+            patterns->append(pattern);
+            roots->append(wild < 0 ? folder : folder.left(folder.lastIndexOf(QLatin1Char('/'), wild)));
+        }
+    };
     // (nothing is left out by this program itself: the file for everyone comes with the hidden folders and files and
     // the disks of virtual machines in it, where one can see them and take them out)
     const QByteArray everyoneOut = readExclusions(QStringLiteral("/etc/ng-fsevents/exclude"), false, 0);
     const QByteArray everyoneIn = readExclusions(QStringLiteral("/etc/ng-fsevents/include"), false, 0);
+    const QByteArray everyoneAlways = readExclusions(QStringLiteral("/etc/ng-fsevents/always"), false, 0);
     for (Home &home : m_homes) {
         home.excludedNames.clear();
         home.excludedFolders.clear();
@@ -167,17 +203,22 @@ void NewestTree::loadExclusions()
         home.includedNames.clear();
         home.includedFolders.clear();
         home.includedFolderNames.clear();
+        home.keptFolders.clear();
+        home.keptRoots.clear();
         const QByteArray ownOut = readExclusions(home.real + QStringLiteral("/.config/ng-fsevents/exclude"), true, home.uid);
         const QByteArray ownIn = readExclusions(home.real + QStringLiteral("/.config/ng-fsevents/include"), true, home.uid);
         read(home, everyoneOut + '\n' + ownOut, &home.excludedNames, &home.excludedFolders, &home.excludedFolderNames);
         // the opposite list: where it has entries, only what they name is recorded (and of that, not what is left out)
         read(home, everyoneIn + '\n' + ownIn, &home.includedNames, &home.includedFolders, &home.includedFolderNames);
+        const QByteArray ownAlways = readExclusions(home.real + QStringLiteral("/.config/ng-fsevents/always"), true, home.uid);
+        readKept(home, everyoneAlways + '\n' + ownAlways, &home.keptFolders, &home.keptRoots);
     }
 }
 
 bool NewestTree::isExclusionFile(const QString &real, const QString &name) const
 {
-    if ((name != QLatin1String("exclude") && name != QLatin1String("include")) || !real.endsWith(QLatin1String("/.config/ng-fsevents"))) {
+    if ((name != QLatin1String("exclude") && name != QLatin1String("include") && name != QLatin1String("always"))
+        || !real.endsWith(QLatin1String("/.config/ng-fsevents"))) {
         return false;
     }
     const Home *home = homeFor(real);
@@ -218,6 +259,12 @@ int NewestTree::inclusions(uint uid) const
     return home ? home->includedNames.size() + home->includedFolders.size() + home->includedFolderNames.size() : 0;
 }
 
+int NewestTree::kept(uint uid) const
+{
+    const Home *home = homeOf(uid);
+    return home ? home->keptFolders.size() : 0;
+}
+
 int NewestTree::exclusions(uint uid) const
 {
     const Home *home = homeOf(uid);
@@ -234,6 +281,19 @@ bool NewestTree::shown(const QString &real, bool withGit, bool orAbove) const
     const Home *home = homeFor(real);
     if (!home) {
         return false;
+    }
+    // recorded all the same, hidden or left out ("always"); and (orAbove) the folders on the way to one of those
+    for (const QRegularExpression &pattern : home->keptFolders) {
+        if (pattern.match(real).hasMatch()) {
+            return true;
+        }
+    }
+    if (orAbove) {
+        for (const QString &root : home->keptRoots) {
+            if (isUnder(root, real)) {
+                return true;
+            }
+        }
     }
     for (const QString &folder : home->excludedFolders) {
         if (isUnder(real, folder)) {
