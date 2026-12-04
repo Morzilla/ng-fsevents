@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
-%global commit      e6893a73bb80c24b73954191137c174b871a94bf
+%global commit      643112f4b92216b7da80d9f521fec1053c47b5da
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
-%global snapdate    202611292334
+%global snapdate    202612041211
 # snapdate: date and time of the commit (YYYYMMDDHHMM), so that two snapshots of one day sort in order
 
 Name:           ng-fsevents
@@ -72,6 +72,9 @@ fi
 %config(noreplace) %{_sysconfdir}/ng-fsevents/always
 
 %changelog
+* Fri Dec 04 2026 Morzilla <3956663+Morzilla@users.noreply.github.com> - 0.3^202612041211git643112f-1
+- Folders recorded all the same, hidden or left out: /etc/ng-fsevents/always (Telegram's downloads, Flatpak applications' Downloads) and ~/.config/ng-fsevents/always
+
 * Mon Nov 30 2026 Morzilla <3956663+Morzilla@users.noreply.github.com> - 0.3^202611292334gite6893a7-1
 - DayCounts and Returns: how many files each day holds and how often each was worked on
 - Review fixes: lists that reload reach the mounts, folder names and links in the include list, bounds
